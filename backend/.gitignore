@@ -1,5 +1,8 @@
 HELP.md
 target/
+.env
+postgres-mcp/.venv/
+postgres-mcp/__pycache__/
 !.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/

@@ -10,9 +10,10 @@ services:
         limits:
           memory: 512M
     environment:
-      DB_HOST: "db"
-      DB_USERNAME: "Oleh"
-      DB_PASSWORD: "Oleh_Password"
+      SCHOOL_TIMETABLE_DB_HOST: "db"
+      SCHOOL_TIMETABLE_DB_PORT: "5432"
+      SCHOOL_TIMETABLE_DB_USERNAME: "${SCHOOL_TIMETABLE_DB_USERNAME:?Set SCHOOL_TIMETABLE_DB_USERNAME}"
+      SCHOOL_TIMETABLE_DB_PASSWORD: "${SCHOOL_TIMETABLE_DB_PASSWORD:?Set SCHOOL_TIMETABLE_DB_PASSWORD}"
     ports:
       - "8080:8080"
     depends_on:
@@ -32,22 +33,24 @@ services:
       - "4200:80"
 
   db:
-    image: postgres:alpine
+    image: postgres:15-alpine
     deploy:
       resources:
         limits:
           memory: 512M
     environment:
       POSTGRES_DB: "school_timetable"
-      POSTGRES_USER: "Oleh"
-      POSTGRES_PASSWORD: "Oleh_Password"
+      POSTGRES_USER: "${SCHOOL_TIMETABLE_DB_USERNAME:?Set SCHOOL_TIMETABLE_DB_USERNAME}"
+      POSTGRES_PASSWORD: "${SCHOOL_TIMETABLE_DB_PASSWORD:?Set SCHOOL_TIMETABLE_DB_PASSWORD}"
     ports:
       - "8081:5432"
     volumes:
-      - postgre_spring_volume:/var/lib/postgresql/data
+      - postgres15_data:/var/lib/postgresql/data
 #    ne
 
 volumes:
+  postgres15_data:
+    driver: local
   postgre_spring_volume:
     driver: local
 

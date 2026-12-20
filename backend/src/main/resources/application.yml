@@ -15,9 +15,9 @@ server:
 # spring
 spring:
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:5432/school_timetable
-    username: ${DB_USERNAME:oleh}
-    password: ${DB_PASSWORD:qwerty}
+    url: jdbc:postgresql://${SCHOOL_TIMETABLE_DB_HOST:localhost}:${SCHOOL_TIMETABLE_DB_PORT:5432}/school_timetable
+    username: ${SCHOOL_TIMETABLE_DB_USERNAME}
+    password: ${SCHOOL_TIMETABLE_DB_PASSWORD}
 
     hikari:
       connection-timeout: 30000
@@ -27,6 +27,7 @@ spring:
 
   flyway:
     baseline-on-migrate: true
+    clean-disabled: true
 
   jpa:
     database: postgresql

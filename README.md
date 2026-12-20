@@ -13,7 +13,7 @@ Backend:
 * Spring Security 3.0.2 (authentication - JWT access token);
 * Swagger v3;
 * Flyway plugin 9.16.1;
-* PostgreSQL 15.1.
+* PostgreSQL 15 (`postgres:15-alpine` in Docker Compose).
 
 Frontend:
 * Angular 15.0.4;
@@ -41,8 +41,8 @@ You have two options to run the application: manual setup or using `docker-compo
 
 #### Manual Setup (Requirements: Java 17, Angular 15.0.4, Node 18.12.1, npm 8.19.2)
 
-1. Create a user in PostgreSQL with the username "oleh" and password "qwerty".
-2. Create a database named `school_timetable` on behalf of the user "oleh".
+1. Create a PostgreSQL login and a database named `school_timetable` owned by that login.
+2. Export `SCHOOL_TIMETABLE_DB_USERNAME` and `SCHOOL_TIMETABLE_DB_PASSWORD` in the backend process environment. Spring Boot defaults to `localhost:5432`. Override `SCHOOL_TIMETABLE_DB_HOST` and `SCHOOL_TIMETABLE_DB_PORT` if needed.
 3. Open a terminal in the root of the project.
 4. Navigate to the `backend` directory: ```cd backend```.
 5. Run the following Maven commands in order:
@@ -56,7 +56,22 @@ You have two options to run the application: manual setup or using `docker-compo
 
 #### Using Docker Compose
 
-1. Run the following command to start the application: ```docker-compose up -d```.
+1. Copy `backend/.env.example` to `backend/.env` if you do not already have that file. Set the PostgreSQL username and password in the file or export them in your shell.
+2. From the repository root, run `docker compose --env-file backend/.env up -d`. If you supplied the credentials in your shell and are using no file, run `docker compose up -d`.
+
+Compose connects the backend to `db:5432`. Host-side clients use `localhost:8081` for that same database.
+
+Compose uses `postgres:15-alpine` to stay on PostgreSQL major version 15. PostgreSQL stores its data in the new `postgres15_data` named volume mounted at `/var/lib/postgresql/data`.
+
+The previous `postgre_spring_volume` remains declared and is no longer mounted by the database service. On first use of an empty `postgres15_data` volume, PostgreSQL initializes a fresh database. The app runs its usual migrations. Existing records stay in the old volume and do not appear in the new database automatically. Keep the old volume and avoid `docker compose down -v`. Restoring old records is a separate operation that requires confirming the old cluster?s PostgreSQL major version first.
+
+After `postgres15_data` has been initialized, use the login that already works with that database. Changing the environment variables does not update roles or passwords in an initialized volume.
+
+**Database privileges.** On a fresh Compose volume, the Postgres image creates the login specified by `POSTGRES_USER` as a PostgreSQL superuser. The backend uses the same login. A compromised backend or leaked credential can therefore affect the entire PostgreSQL instance. Existing volumes retain their current role privileges. Role separation and credential rotation require separate changes.
+
+#### Explicit Flyway Maven commands
+
+Spring Boot runs migrations at startup. To use the Maven Flyway plugin, export all four `SCHOOL_TIMETABLE_DB_*` variables in the Maven process environment. Use `localhost:5432` for native PostgreSQL or `localhost:8081` when Maven runs on the host against the Compose database. From `backend/`, `mvn flyway:info` can inspect migration status. Flyway schema cleanup is disabled in both configurations.
 
 ### Test User Credentials
 

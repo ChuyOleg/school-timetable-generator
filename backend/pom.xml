@@ -17,6 +17,7 @@
 	<properties>
 		<java.version>17</java.version>
 		<jjwt.version>0.11.5</jjwt.version>
+		<flyway.version>9.16.1</flyway.version>
 	</properties>
 
 <!--	SPRING BOOT starters  -->
@@ -84,7 +85,7 @@
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-core</artifactId>
-			<version>9.16.1</version>
+			<version>${flyway.version}</version>
 		</dependency>
 
 <!--		Lombok & MapStruct -->
@@ -155,6 +156,18 @@
 		<finalName>school-generator-api</finalName>
 
 		<plugins>
+			<plugin>
+				<groupId>org.flywaydb</groupId>
+				<artifactId>flyway-maven-plugin</artifactId>
+				<version>${flyway.version}</version>
+				<configuration>
+					<url>jdbc:postgresql://${env.SCHOOL_TIMETABLE_DB_HOST}:${env.SCHOOL_TIMETABLE_DB_PORT}/school_timetable</url>
+					<user>${env.SCHOOL_TIMETABLE_DB_USERNAME}</user>
+					<password>${env.SCHOOL_TIMETABLE_DB_PASSWORD}</password>
+					<cleanDisabled>true</cleanDisabled>
+				</configuration>
+			</plugin>
+
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
