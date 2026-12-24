@@ -84,6 +84,12 @@ Feel free to use these accounts to explore and test the application.
 
 Note: Please ensure that you have the necessary software versions installed as mentioned in the requirements.
 
+## Run tests
+
+From the repository root, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-unit-tests.ps1` for the backend and frontend unit suites. The script reports both exit codes.
+
+For backend PostgreSQL integration tests, run `mvn verify -Pintegration` from `backend/`. Docker must be available so Testcontainers can start an isolated PostgreSQL container.
+
 ## License
 MIT License
 

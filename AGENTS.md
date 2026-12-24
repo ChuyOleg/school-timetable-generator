@@ -10,7 +10,7 @@
 
 | Directory | Build | Test |
 | --- | --- | --- |
-| `backend/` | `mvn clean verify` compiles, runs tests, and packages `target/school-generator-api.jar`. | `mvn test` runs the current JUnit and Mockito suite without PostgreSQL. |
+| `backend/` | `mvn clean verify` compiles, runs the unit suite, and packages `target/school-generator-api.jar`. | `mvn test` runs unit tests without PostgreSQL. `mvn verify -Pintegration` runs unit and PostgreSQL Testcontainers integration tests and requires Docker. |
 | `frontend/` | Run `npm ci` when installing dependencies, then `npm run build`. | `npm test -- --watch=false --browsers=ChromeHeadless` runs Jasmine and Karma once. Set `CHROME_BIN` if Chrome is not discovered. |
 
 GitHub Actions builds both modules and runs the backend tests. Run the relevant frontend tests locally for frontend changes.
