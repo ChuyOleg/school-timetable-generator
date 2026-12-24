@@ -10,7 +10,7 @@ Select the smallest useful test scope for the request and changed modules. Check
 ## Modes
 
 - **Targeted** — run the relevant tests first. From `backend/`, use `mvn "-Dtest=ClassName" test` for a unit test. For Angular, use `npm test -- --watch=false --browsers=ChromeHeadless --include=path/to/file.spec.ts` from `frontend/` with a path relative to `src/`.
-- **Quick** — run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-tests.ps1` from the repository root. It runs backend unit and frontend unit tests and reports both exit codes.
+- **Quick** — run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-unit-tests.ps1` from the repository root. It runs backend unit and frontend unit tests and reports both exit codes.
 - **Full** — run `mvn clean verify` from `backend/` and `npm test -- --watch=false --browsers=ChromeHeadless` from `frontend/`. Run both suites and report each outcome.
 - **Clean** — the Full backend command already performs a clean build. Check whether `target/` contains local artifacts worth preserving before running it. Use a temporary copy if needed.
 
