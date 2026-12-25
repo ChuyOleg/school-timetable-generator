@@ -25,8 +25,12 @@ public class CustomUserDetailsService implements UserDetailsService {
   public UserDetails loadUserByUsernameWithoutPassword(String username) throws UsernameNotFoundException {
     User user = userRepository.findByEmail(username)
         .orElseThrow(() -> new UsernameNotFoundException(String.format(USER_NOT_FOUND_MESSAGE, username)));
-    user.setPassword(null);
-    return user;
+    // Keep the authenticated principal free of credentials without mutating a managed entity.
+    return User.builder()
+        .id(user.getId())
+        .email(user.getEmail())
+        .role(user.getRole())
+        .build();
   }
 
 }
