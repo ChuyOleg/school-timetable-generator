@@ -1,7 +1,17 @@
 import { platformBrowserDynamic } from '@angular/platform-browser-dynamic';
 
 import { AppModule } from './app/app.module';
+import { loadRuntimeConfiguration } from './app/config/runtime-config';
 
+async function bootstrap(): Promise<void> {
+  await loadRuntimeConfiguration();
+  await platformBrowserDynamic().bootstrapModule(AppModule);
+}
 
-platformBrowserDynamic().bootstrapModule(AppModule)
-  .catch(err => console.error(err));
+bootstrap().catch(err => {
+  console.error('Application startup failed:', err);
+  const root = document.querySelector('app-root');
+  if (root) {
+    root.textContent = 'The application could not load its runtime configuration.';
+  }
+});

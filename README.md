@@ -56,8 +56,10 @@ You have two options to run the application: manual setup or using `docker-compo
 
 #### Using Docker Compose
 
-1. Copy `backend/.env.example` to `backend/.env` if you do not already have that file. Set the PostgreSQL username and password and provide a private Base64 signing key with at least 32 random bytes. Generate the key locally with `openssl rand -base64 32`. Keep `backend/.env` out of source control and preserve the same signing key across restarts.
-2. From the repository root, run `docker compose --env-file backend/.env up -d`. If you supplied the credentials in your shell and are using no file, run `docker compose up -d`.
+1. Copy the root `.env.example` to `.env` if you do not already have that file. Set the PostgreSQL username and password and provide a private Base64 signing key with at least 32 random bytes. Generate the key locally with `openssl rand -base64 32`. Set `API_BASE_URL` to an address the user's browser can reach, including protocol, domain, optional port, and `/school-timetable-generator-api/` path. Set `SCHOOL_TIMETABLE_FRONTEND_ORIGINS` to the frontend origin or comma-separated origins. An origin contains only scheme, host, and optional port, with no path: for local Compose it is `http://localhost:4200`; for a deployed frontend it may be `https://scheduler-dev.example.com`. This CORS setting is distinct from `API_BASE_URL`, which points to the API and includes its path. Keep local `.env` files out of source control and preserve the same signing key across restarts.
+2. From the repository root, run `docker compose up -d`. Compose reads the root `.env` automatically. To use another file, pass it explicitly, for example `docker compose --env-file .env.dev up -d`.
+
+The frontend image reads `API_BASE_URL` at container startup and serves it as runtime configuration. Changing the URL in `.env` and recreating the frontend container is enough; the Angular image does not need to be rebuilt. The API URL must be reachable from the browser. Do not use the Compose service name `backend` as the browser host. The backend uses `SCHOOL_TIMETABLE_FRONTEND_ORIGINS` for CORS and defaults to `http://localhost:4200` when unset.
 
 Compose connects the backend to `db:5432`. Host-side clients use `localhost:8081` for that same database.
 

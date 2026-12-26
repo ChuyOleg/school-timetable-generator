@@ -15,6 +15,14 @@ RUN npm run build
 
 FROM nginx:1.17.1-alpine
 
+RUN apk add --no-cache jq
+
 COPY nginx.conf /etc/nginx/nginx.conf
 
 COPY --from=build /usr/src/app/dist/frontend /usr/share/nginx/html
+
+COPY docker-entrypoint.sh /usr/local/bin/school-scheduler-entrypoint.sh
+RUN chmod +x /usr/local/bin/school-scheduler-entrypoint.sh
+
+ENTRYPOINT ["/usr/local/bin/school-scheduler-entrypoint.sh"]
+CMD ["nginx", "-g", "daemon off;"]

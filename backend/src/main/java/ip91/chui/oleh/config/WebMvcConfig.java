@@ -25,8 +25,12 @@ public class WebMvcConfig implements WebMvcConfigurer {
   @Override
   public void addCorsMappings(CorsRegistry registry) {
     registry.addMapping(corsPathMapping)
-        .allowedOrigins(corsAllowedOrigins)
+        .allowedOrigins(parseAllowedOrigins(corsAllowedOrigins))
         .allowedMethods(corsAllowedMethods.split(", "))
         .maxAge(corsMaxAge);
+  }
+
+  static String[] parseAllowedOrigins(String allowedOrigins) {
+    return allowedOrigins.trim().split("\\s*,\\s*");
   }
 }
