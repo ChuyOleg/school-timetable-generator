@@ -12,6 +12,8 @@ import java.util.Optional;
 @Repository
 public interface TimeTableRepository extends JpaRepository<TimeTable, Long> {
 
+  Optional<TimeTable> findByIdAndUserId(Long id, Long userId);
+
   @EntityGraph(attributePaths = {
       "lessons", "lessons.group", "lessons.group.groupLimits", "lessons.teacher",
       "lessons.subject", "lessons.timeSlot", "lessons.room"

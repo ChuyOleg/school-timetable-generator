@@ -10,15 +10,21 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Collection;
+import java.util.Optional;
 import java.util.Set;
 
 @Repository
 public interface TeacherRepository extends JpaRepository<Teacher, Long> {
 
+  Optional<Teacher> findByIdAndUserId(Long id, Long userId);
+
+  long countByUserIdAndIdIn(Long userId, Collection<Long> ids);
+
   @Query("""
       SELECT teacher FROM Teacher teacher
       INNER JOIN FETCH teacher.subjects
-      LEFT JOIN Group group ON teacher.id = group.teacher.id
+      LEFT JOIN Group group ON teacher.id = group.teacher.id AND group.user.id = :userId
       WHERE group.teacher IS NULL AND teacher.user.id = :userId
       """)
   List<Teacher> findAllWhoAreNotClassTeacher(@Param("userId") Long userId);
@@ -37,7 +43,7 @@ public interface TeacherRepository extends JpaRepository<Teacher, Long> {
           JOIN subject_limits sl ON gl.id = sl.group_limits_id
      )
 
-     SELECT teacher_id as id, SUM(sum_hours) as totalHours
+     SELECT totals.teacher_id as id, SUM(totals.sum_hours) as totalHours
      FROM (
         SELECT teacher_id, SUM(hours) as sum_hours FROM subject_limits_by_user_id
         GROUP BY teacher_id
@@ -45,8 +51,9 @@ public interface TeacherRepository extends JpaRepository<Teacher, Long> {
         SELECT teacher_2_id as teacher_id, SUM(hours) as sum_hours FROM subject_limits_by_user_id
         WHERE teacher_2_id IS NOT null
         GROUP BY teacher_2_id
-     ) as subquery
-     GROUP BY teacher_id
+     ) as totals
+     JOIN teacher ON teacher.id = totals.teacher_id AND teacher.user_id = :userId
+     GROUP BY totals.teacher_id
      """, nativeQuery = true)
   List<TeacherProjection> findActualHoursForTeachersByUserId(@Param("userId") Long userId);
 

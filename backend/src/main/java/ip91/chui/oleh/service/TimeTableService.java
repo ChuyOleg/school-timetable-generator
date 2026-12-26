@@ -5,6 +5,7 @@ import ip91.chui.oleh.algorithm.util.TimetableFinesInformer;
 import ip91.chui.oleh.exception.TimeTableDtoLightWeightValidationException;
 import ip91.chui.oleh.exception.TimeTableProcessingException;
 import ip91.chui.oleh.model.dto.TimeTableFinesDto;
+import ip91.chui.oleh.model.dto.lightweigth.LessonDtoLightWeight;
 import ip91.chui.oleh.model.dto.lightweigth.TimeTableDtoLightWeight;
 import ip91.chui.oleh.model.entity.*;
 import ip91.chui.oleh.model.mapping.TimeTableDtoLightWeightMapper;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +26,7 @@ public class TimeTableService {
 
   private static final String TIMETABLE_NOT_FOUND_MSG = "Timetable hasn't been found for current user";
   private static final String TIMETABLE_ID_SHOULD_BE_NOT_NULL_MSG = "You have to specify ID of the timetable";
+  private static final String INVALID_REFERENCES = "Timetable references data outside the current account";
 
   private final Algorithm algorithm;
   private final TimetableFinesInformer finesInformer;
@@ -32,28 +35,41 @@ public class TimeTableService {
   private final LessonRepository lessonRepository;
   private final TimeSlotRepository timeSlotRepository;
   private final TimeTableDtoLightWeightMapper timeTableDtoLightWeightMapper;
+  private final LessonAccountScope lessonAccountScope;
 
+  @Transactional(readOnly = true)
   public TimeTableDtoLightWeight getForUser() {
     User user = authService.extractPrincipalFromSecurityContextHolder();
 
     Optional<TimeTable> optionalTimeTable = timeTableRepository.findByUserId(user.getId());
 
-    return optionalTimeTable
-        .map(timeTableDtoLightWeightMapper::toTimeTableDtoLightWeight)
-        .orElse(null);
+    return optionalTimeTable.map(timetable -> {
+      TimeTableDtoLightWeight dto = timeTableDtoLightWeightMapper.toTimeTableDtoLightWeight(timetable);
+      validateReferences(dto, user);
+      return dto;
+    }).orElse(null);
   }
 
   public TimeTableDtoLightWeight generate() {
-    return timeTableDtoLightWeightMapper.toTimeTableDtoLightWeight(algorithm.generate());
+    User user = authService.extractPrincipalFromSecurityContextHolder();
+    TimeTableDtoLightWeight generated = timeTableDtoLightWeightMapper.toTimeTableDtoLightWeight(algorithm.generate());
+    validateReferences(generated, user);
+    return generated;
   }
 
   public TimeTableFinesDto checkFitness(TimeTableDtoLightWeight timeTableDtoLightWeight) {
+    validateReferences(timeTableDtoLightWeight, authService.extractPrincipalFromSecurityContextHolder());
     return finesInformer.check(timeTableDtoLightWeight);
   }
 
   @Transactional
   public TimeTableDtoLightWeight create(TimeTableDtoLightWeight timeTableDtoLightWeight) {
     User user = authService.extractPrincipalFromSecurityContextHolder();
+    if (timeTableDtoLightWeight.getId() != null) {
+      throw new TimeTableDtoLightWeightValidationException("A new timetable cannot have an ID");
+    }
+    validateReferences(timeTableDtoLightWeight, user);
+    validateLessonIds(timeTableDtoLightWeight, Set.of());
 
     TimeTable timeTableToSave = timeTableDtoLightWeightMapper.toTimeTable(timeTableDtoLightWeight);
     timeTableToSave.setUser(user);
@@ -63,28 +79,45 @@ public class TimeTableService {
     return timeTableDtoLightWeightMapper.toTimeTableDtoLightWeight(savedTimeTable);
   }
 
+  @Transactional
   public TimeTableDtoLightWeight update(TimeTableDtoLightWeight timeTableDtoLightWeight) {
     validateIdIsNotNull(timeTableDtoLightWeight);
+    User user = authService.extractPrincipalFromSecurityContextHolder();
+    TimeTable existing = findForUser(timeTableDtoLightWeight.getId(), user.getId());
+    validateReferences(timeTableDtoLightWeight, user);
+    validateLessonIds(timeTableDtoLightWeight, existing.getLessons().stream()
+        .map(Lesson::getId).collect(Collectors.toSet()));
 
-    if (timeTableRepository.existsById(timeTableDtoLightWeight.getId())) {
-      TimeTable timeTableToUpdate = timeTableDtoLightWeightMapper.toTimeTable(timeTableDtoLightWeight);
-      User user = authService.extractPrincipalFromSecurityContextHolder();
-      timeTableToUpdate.setUser(user);
-
-      TimeTable updatedTimeTable = timeTableRepository.save(timeTableToUpdate);
-      return timeTableDtoLightWeightMapper.toTimeTableDtoLightWeight(updatedTimeTable);
-    } else {
-      throw new TimeTableProcessingException(TIMETABLE_NOT_FOUND_MSG);
-    }
+    TimeTable timeTableToUpdate = timeTableDtoLightWeightMapper.toTimeTable(timeTableDtoLightWeight);
+    timeTableToUpdate.setUser(user);
+    setTimeSlotsToLessons(timeTableToUpdate.getLessons());
+    return timeTableDtoLightWeightMapper.toTimeTableDtoLightWeight(timeTableRepository.save(timeTableToUpdate));
   }
 
   @Transactional
   public void delete(Long id) {
-    if (timeTableRepository.existsById(id)) {
-      lessonRepository.deleteAllByTimeTableId(id);
-      timeTableRepository.deleteById(id);
-    } else {
-      throw new TimeTableProcessingException(TIMETABLE_NOT_FOUND_MSG);
+    Long userId = authService.extractPrincipalFromSecurityContextHolder().getId();
+    TimeTable existing = findForUser(id, userId);
+    lessonRepository.deleteAllByTimeTableId(existing.getId());
+    timeTableRepository.delete(existing);
+  }
+
+  private TimeTable findForUser(Long id, Long userId) {
+    return timeTableRepository.findByIdAndUserId(id, userId)
+        .orElseThrow(() -> new TimeTableProcessingException(TIMETABLE_NOT_FOUND_MSG));
+  }
+
+  private void validateReferences(TimeTableDtoLightWeight dto, User user) {
+    if (!lessonAccountScope.ownsReferences(dto.getLessons(), user.getId())) {
+      throw new TimeTableDtoLightWeightValidationException(INVALID_REFERENCES);
+    }
+  }
+
+  private void validateLessonIds(TimeTableDtoLightWeight dto, Set<Long> currentIds) {
+    for (LessonDtoLightWeight lesson : dto.getLessons()) {
+      if (lesson.getId() != null && !currentIds.contains(lesson.getId())) {
+        throw new TimeTableDtoLightWeightValidationException("Lesson is not part of this timetable");
+      }
     }
   }
 
@@ -100,7 +133,13 @@ public class TimeTableService {
 
     timeSlots.forEach(timeSlot -> timeSlotById.put(timeSlot.getId(), timeSlot));
 
-    lessons.forEach(lesson -> lesson.setTimeSlot(timeSlotById.get(lesson.getTimeSlot().getId())));
+    lessons.forEach(lesson -> {
+      TimeSlot slot = timeSlotById.get(lesson.getTimeSlot().getId());
+      if (slot == null) {
+        throw new TimeTableDtoLightWeightValidationException("Unknown timetable time slot");
+      }
+      lesson.setTimeSlot(slot);
+    });
   }
 
 }
