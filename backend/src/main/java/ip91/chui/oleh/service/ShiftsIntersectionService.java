@@ -37,6 +37,9 @@ public class ShiftsIntersectionService {
   }
 
   public ShiftsIntersectionDto create(ShiftsIntersectionDto dto) {
+    if (dto.getId() != null) {
+      throw new ShiftsIntersectionDtoValidationException("A new shift intersection cannot have an ID");
+    }
     validateDto(dto);
 
     User user = authService.extractPrincipalFromSecurityContextHolder();
@@ -52,21 +55,21 @@ public class ShiftsIntersectionService {
     validateIdIsNotNull(dto);
     validateDto(dto);
 
-    if (!repository.existsById(dto.getId())) {
-      throw new ShiftsIntersectionProcessingException(String.format(NOT_FOUND_BY_ID_MSG, dto.getId()));
-    }
-
+    ShiftsIntersection existing = findForUser(dto.getId());
     ShiftsIntersection entityToUpdate = mapper.toEntity(dto);
+    entityToUpdate.setUser(existing.getUser());
     ShiftsIntersection updatedEntity = repository.save(entityToUpdate);
     return mapper.toDto(updatedEntity);
   }
 
   public void delete(Long id) {
-    if (!repository.existsById(id)) {
-      throw new ShiftsIntersectionProcessingException(String.format(NOT_FOUND_BY_ID_MSG, id));
-    }
+    repository.delete(findForUser(id));
+  }
 
-    repository.deleteById(id);
+  private ShiftsIntersection findForUser(Long id) {
+    Long userId = authService.extractPrincipalFromSecurityContextHolder().getId();
+    return repository.findByIdAndUserId(id, userId)
+        .orElseThrow(() -> new ShiftsIntersectionProcessingException(String.format(NOT_FOUND_BY_ID_MSG, id)));
   }
 
   private void validateDto(ShiftsIntersectionDto dto) {

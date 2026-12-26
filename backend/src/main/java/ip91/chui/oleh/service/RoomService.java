@@ -4,6 +4,7 @@ import ip91.chui.oleh.exception.RoomDtoValidationException;
 import ip91.chui.oleh.exception.RoomProcessingException;
 import ip91.chui.oleh.model.dto.room.RoomDto;
 import ip91.chui.oleh.model.entity.room.Room;
+import ip91.chui.oleh.model.entity.room.RoomLimit;
 import ip91.chui.oleh.model.entity.User;
 import ip91.chui.oleh.model.mapping.RoomMapper;
 import ip91.chui.oleh.repository.RoomRepository;
@@ -11,6 +12,7 @@ import ip91.chui.oleh.service.auth.AuthenticationService;
 import ip91.chui.oleh.validator.DtoValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
@@ -42,41 +44,46 @@ public class RoomService {
   }
 
   public RoomDto create(RoomDto roomDto) {
+    if (roomDto.getId() != null) {
+      throw new RoomDtoValidationException("A new room cannot have an ID");
+    }
     validateRoomDto(roomDto);
 
     User user = authService.extractPrincipalFromSecurityContextHolder();
 
     Room roomToSave = roomMapper.dtoToRoom(roomDto);
+    validateLimitIds(roomToSave, null);
     roomToSave.setUser(user);
     Room savedRoom = roomRepository.save(roomToSave);
 
     return roomMapper.roomToDto(savedRoom);
   }
 
+  @Transactional
   public RoomDto update(RoomDto roomDto) {
     validateIdIsNotNull(roomDto);
     validateRoomDto(roomDto);
 
-    if (roomRepository.existsById(roomDto.getId())) {
-      Room roomToUpdate = roomMapper.dtoToRoom(roomDto);
-      Room updatedRoom = roomRepository.save(roomToUpdate);
-      return roomMapper.roomToDto(updatedRoom);
-    } else {
-      throw new RoomProcessingException(String.format(ROOM_NOT_FOUND_BY_ID_MSG, roomDto.getId()));
-    }
+    Room existing = findRoomById(roomDto.getId());
+    Room roomToUpdate = roomMapper.dtoToRoom(roomDto);
+    validateLimitIds(roomToUpdate, existing.getRoomLimitSet());
+    roomToUpdate.setUser(existing.getUser());
+    return roomMapper.roomToDto(roomRepository.save(roomToUpdate));
   }
 
   public void delete(Long id) {
-    if (roomRepository.existsById(id)) {
-      roomRepository.deleteById(id);
-    } else {
-      throw new RoomProcessingException(String.format(ROOM_NOT_FOUND_BY_ID_MSG, id));
-    }
+    roomRepository.delete(findRoomById(id));
   }
 
   private Room findRoomById(Long id) {
-    return roomRepository.findById(id)
+    Long userId = authService.extractPrincipalFromSecurityContextHolder().getId();
+    return roomRepository.findByIdAndUserId(id, userId)
         .orElseThrow(() -> new RoomProcessingException(String.format(ROOM_NOT_FOUND_BY_ID_MSG, id)));
+  }
+
+  private void validateLimitIds(Room room, Set<RoomLimit> existing) {
+    OwnedChildIds.requireMatching(room.getRoomLimitSet(), existing, RoomLimit::getId,
+        () -> new RoomDtoValidationException("Room limit is not part of this room"));
   }
 
   private void validateRoomDto(RoomDto roomDto) {

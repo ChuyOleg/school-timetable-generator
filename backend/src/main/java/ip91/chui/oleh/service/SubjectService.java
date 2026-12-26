@@ -42,6 +42,9 @@ public class SubjectService {
   }
 
   public SubjectDto create(SubjectDto subjectDto) {
+    if (subjectDto.getId() != null) {
+      throw new SubjectDtoValidationException("A new subject cannot have an ID");
+    }
     validateSubjectDto(subjectDto);
 
     User user = authService.extractPrincipalFromSecurityContextHolder();
@@ -57,25 +60,19 @@ public class SubjectService {
     validateIdIsNotNull(subjectDto);
     validateSubjectDto(subjectDto);
 
-    if (subjectRepository.existsById(subjectDto.getId())) {
-      Subject subjectToUpdate = subjectMapper.dtoToSubject(subjectDto);
-      Subject updatedSubject = subjectRepository.save(subjectToUpdate);
-      return subjectMapper.subjectToDto(updatedSubject);
-    } else {
-      throw new SubjectProcessingException(String.format(SUBJECT_NOT_FOUND_BY_ID_MSG, subjectDto.getId()));
-    }
+    Subject existing = findSubjectById(subjectDto.getId());
+    Subject subjectToUpdate = subjectMapper.dtoToSubject(subjectDto);
+    subjectToUpdate.setUser(existing.getUser());
+    return subjectMapper.subjectToDto(subjectRepository.save(subjectToUpdate));
   }
 
   public void delete(Long id) {
-    if (subjectRepository.existsById(id)) {
-      subjectRepository.deleteById(id);
-    } else {
-      throw new SubjectProcessingException(String.format(SUBJECT_NOT_FOUND_BY_ID_MSG, id));
-    }
+    subjectRepository.delete(findSubjectById(id));
   }
 
   private Subject findSubjectById(Long id) {
-    return subjectRepository.findById(id)
+    Long userId = authService.extractPrincipalFromSecurityContextHolder().getId();
+    return subjectRepository.findByIdAndUserId(id, userId)
         .orElseThrow(() -> new SubjectProcessingException(String.format(SUBJECT_NOT_FOUND_BY_ID_MSG, id)));
   }
 

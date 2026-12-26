@@ -9,10 +9,16 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Collection;
+import java.util.Optional;
 import java.util.Set;
 
 @Repository
 public interface GroupRepository extends JpaRepository<Group, Long> {
+
+  Optional<Group> findByIdAndUserId(Long id, Long userId);
+
+  long countByUserIdAndIdIn(Long userId, Collection<Long> ids);
 
   @EntityGraph(attributePaths = { "teacher", "groupLimits", "groupLimits.interschoolCombine" })
   List<Group> findAllByUserId(Long userId);

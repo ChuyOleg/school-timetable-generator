@@ -1,5 +1,6 @@
 package ip91.chui.oleh.exception;
 
+import ip91.chui.oleh.service.ShiftsIntersectionProcessingException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -93,6 +94,11 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(value = {TimeTableDtoLightWeightValidationException.class})
   public ResponseEntity<String> handleTimeTableDtoValidationException(TimeTableDtoLightWeightValidationException ex) {
     return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+  }
+
+  @ExceptionHandler({ShiftsIntersectionDtoValidationException.class, ShiftsIntersectionProcessingException.class})
+  public ResponseEntity<String> handleShiftsIntersectionException(RuntimeException ex) {
+    return ResponseEntity.badRequest().body(ex.getMessage());
   }
 
 }
