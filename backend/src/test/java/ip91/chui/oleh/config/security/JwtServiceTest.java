@@ -2,10 +2,13 @@ package ip91.chui.oleh.config.security;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Properties;
+import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.core.userdetails.User;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -16,6 +19,17 @@ class JwtServiceTest {
   private static final long TOKEN_EXPIRATION_MILLIS = 60_000L;
   private static final String VALID_KEY = Base64.getEncoder().encodeToString(
       "0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.UTF_8));
+
+  @Test
+  void applicationConfigHasNoSigningKeyFallback() {
+    YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
+    yaml.setResources(new ClassPathResource("application.yml"));
+    Properties applicationProperties = yaml.getObject();
+
+    assertThat(applicationProperties).isNotNull();
+    assertThat(applicationProperties.getProperty("security.jwt.signing-key"))
+        .isEqualTo("${SCHOOL_TIMETABLE_GENERATOR_SIGNING_KEY}");
+  }
 
   @Test
   void applicationContextFailsWhenSigningKeyIsMissing() {
@@ -39,6 +53,16 @@ class JwtServiceTest {
   @Test
   void rejectsMalformedBase64WithoutEchoingTheKey() {
     String malformedKey = "not-a-valid-base64-key!";
+
+    assertThatThrownBy(() -> new JwtService(malformedKey, TOKEN_EXPIRATION_MILLIS))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("valid Base64")
+        .hasMessageNotContaining(malformedKey);
+  }
+
+  @Test
+  void rejectsNonBase64SuffixOnOtherwiseValidKey() {
+    String malformedKey = VALID_KEY + "!";
 
     assertThatThrownBy(() -> new JwtService(malformedKey, TOKEN_EXPIRATION_MILLIS))
         .isInstanceOf(IllegalStateException.class)

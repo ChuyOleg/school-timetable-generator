@@ -3,13 +3,13 @@ package ip91.chui.oleh.config.security;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import java.security.Key;
+import java.util.Base64;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -29,7 +29,7 @@ public class JwtService {
       throw new IllegalStateException("security.jwt.signing-key must be configured");
     }
     try {
-      this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secretKey));
+      this.signingKey = Keys.hmacShaKeyFor(Base64.getDecoder().decode(secretKey));
     } catch (RuntimeException exception) {
       throw new IllegalStateException(
           "security.jwt.signing-key must be valid Base64 and contain at least 32 bytes for HS256",
