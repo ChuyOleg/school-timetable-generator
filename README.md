@@ -42,7 +42,7 @@ You have two options to run the application: manual setup or using `docker-compo
 #### Manual Setup (Requirements: Java 17, Angular 15.0.4, Node 18.12.1, npm 8.19.2)
 
 1. Create a PostgreSQL login and a database named `school_timetable` owned by that login.
-2. Export `SCHOOL_TIMETABLE_DB_USERNAME` and `SCHOOL_TIMETABLE_DB_PASSWORD` in the backend process environment. Spring Boot defaults to `localhost:5432`. Override `SCHOOL_TIMETABLE_DB_HOST` and `SCHOOL_TIMETABLE_DB_PORT` if needed.
+2. Export `SCHOOL_TIMETABLE_DB_USERNAME`, `SCHOOL_TIMETABLE_DB_PASSWORD`, and `SCHOOL_TIMETABLE_GENERATOR_SIGNING_KEY` in the backend process environment. Use a private Base64 key with at least 32 random bytes for the signing key. For example, generate one locally with `openssl rand -base64 32`. Keep the same key across restarts or existing JWTs will stop working. Spring Boot defaults to `localhost:5432`. Override `SCHOOL_TIMETABLE_DB_HOST` and `SCHOOL_TIMETABLE_DB_PORT` if needed.
 3. Open a terminal in the root of the project.
 4. Navigate to the `backend` directory: ```cd backend```.
 5. Run the following Maven commands in order:
@@ -56,7 +56,7 @@ You have two options to run the application: manual setup or using `docker-compo
 
 #### Using Docker Compose
 
-1. Copy `backend/.env.example` to `backend/.env` if you do not already have that file. Set the PostgreSQL username and password in the file or export them in your shell.
+1. Copy `backend/.env.example` to `backend/.env` if you do not already have that file. Set the PostgreSQL username and password and provide a private Base64 signing key with at least 32 random bytes. Generate the key locally with `openssl rand -base64 32`. Keep `backend/.env` out of source control and preserve the same signing key across restarts.
 2. From the repository root, run `docker compose --env-file backend/.env up -d`. If you supplied the credentials in your shell and are using no file, run `docker compose up -d`.
 
 Compose connects the backend to `db:5432`. Host-side clients use `localhost:8081` for that same database.

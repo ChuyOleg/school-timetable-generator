@@ -18,14 +18,23 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
-  private final String secretKey;
+  private final Key signingKey;
 
   private final Long accessTokenExpiration;
 
   public JwtService(@Value("${security.jwt.signing-key}") String secretKey,
                     @Value("${security.jwt.access-token.expiration}") Long accessTokenExpiration) {
 
-    this.secretKey = secretKey;
+    if (secretKey == null || secretKey.isBlank()) {
+      throw new IllegalStateException("security.jwt.signing-key must be configured");
+    }
+    try {
+      this.signingKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secretKey));
+    } catch (RuntimeException exception) {
+      throw new IllegalStateException(
+          "security.jwt.signing-key must be valid Base64 and contain at least 32 bytes for HS256",
+          exception);
+    }
     this.accessTokenExpiration = accessTokenExpiration;
   }
 
@@ -49,7 +58,7 @@ public class JwtService {
        .setSubject(userDetails.getUsername())
        .setIssuedAt(new Date(System.currentTimeMillis()))
        .setExpiration(new Date(System.currentTimeMillis() + accessTokenExpiration))
-       .signWith(getSignInKey(), SignatureAlgorithm.HS256)
+       .signWith(signingKey, SignatureAlgorithm.HS256)
        .compact();
   }
 
@@ -69,15 +78,10 @@ public class JwtService {
   private Claims extractAllClaims(String token) {
     return Jwts
         .parserBuilder()
-        .setSigningKey(getSignInKey())
+        .setSigningKey(signingKey)
         .build()
         .parseClaimsJws(token)
         .getBody();
-  }
-
-  private Key getSignInKey() {
-    byte[] keyBytes = Decoders.BASE64.decode(secretKey);
-    return Keys.hmacShaKeyFor(keyBytes);
   }
 
 }
