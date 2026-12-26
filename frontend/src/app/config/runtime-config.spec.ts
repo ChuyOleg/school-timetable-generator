@@ -6,15 +6,22 @@ describe('normalizeApiBaseUrl', () => {
       .toBe('https://scheduler-dev.example.com:8443/api/');
   });
 
-  it('adds a trailing slash when it is missing', () => {
-    expect(normalizeApiBaseUrl({ apiBaseUrl: 'http://localhost:8080/api' }))
-      .toBe('http://localhost:8080/api/');
+  it('accepts and normalizes a same-origin absolute path for local development', () => {
+    expect(normalizeApiBaseUrl({ apiBaseUrl: '/school-timetable-generator-api' }))
+      .toBe('/school-timetable-generator-api/');
   });
 
-  it('rejects missing, empty, or relative API URLs', () => {
+  it('adds a trailing slash when it is missing', () => {
+    expect(normalizeApiBaseUrl({ apiBaseUrl: 'http://api.example.com:8080/api' }))
+      .toBe('http://api.example.com:8080/api/');
+  });
+
+  it('rejects missing, empty, or unsafe relative API URLs', () => {
     expect(() => normalizeApiBaseUrl(null)).toThrowError(/apiBaseUrl/);
     expect(() => normalizeApiBaseUrl({ apiBaseUrl: '  ' })).toThrowError(/non-empty/);
-    expect(() => normalizeApiBaseUrl({ apiBaseUrl: '/api/' })).toThrowError(/absolute HTTP or HTTPS/);
+    expect(() => normalizeApiBaseUrl({ apiBaseUrl: 'api/' })).toThrowError(/absolute HTTP or HTTPS/);
+    expect(() => normalizeApiBaseUrl({ apiBaseUrl: '//api.example.com/' })).toThrowError(/absolute HTTP or HTTPS/);
+    expect(() => normalizeApiBaseUrl({ apiBaseUrl: '/api/?token=secret' })).toThrowError(/same-origin absolute path/);
   });
 
   it('rejects unsupported protocols and URL credentials or suffixes', () => {

@@ -61,6 +61,8 @@ You have two options to run the application: manual setup or using `docker-compo
 
 The frontend image reads `API_BASE_URL` at container startup and serves it as runtime configuration. Changing the URL in `.env` and recreating the frontend container is enough; the Angular image does not need to be rebuilt. The API URL must be reachable from the browser. Do not use the Compose service name `backend` as the browser host. The backend uses `SCHOOL_TIMETABLE_FRONTEND_ORIGINS` for CORS and defaults to `http://localhost:4200` when unset.
 
+For local Angular development with `npm start`, the frontend uses the same-origin `/school-timetable-generator-api/` path. The Angular development server proxies that path to the local backend using `frontend/src/proxy.conf.json`. The production container replaces the same-origin development setting with the absolute `API_BASE_URL` value from Compose.
+
 Compose connects the backend to `db:5432`. Host-side clients use `localhost:8081` for that same database.
 
 Compose uses `postgres:15-alpine` to stay on PostgreSQL major version 15. PostgreSQL stores its data in the new `postgres15_data` named volume mounted at `/var/lib/postgresql/data`.

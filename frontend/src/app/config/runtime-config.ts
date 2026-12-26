@@ -20,9 +20,23 @@ export function normalizeApiBaseUrl(runtimeConfig: unknown): string {
     throw new Error('Runtime configuration must contain a non-empty apiBaseUrl string');
   }
 
+  const configuredApiBaseUrl = apiBaseUrl.trim();
+  if (configuredApiBaseUrl.startsWith('/') && !configuredApiBaseUrl.startsWith('//')) {
+    const sameOriginBaseUrl = new URL(configuredApiBaseUrl, 'http://same-origin.invalid');
+    if (sameOriginBaseUrl.origin !== 'http://same-origin.invalid'
+      || sameOriginBaseUrl.search
+      || sameOriginBaseUrl.hash) {
+      throw new Error('A relative runtime apiBaseUrl must be a same-origin absolute path without a query or fragment');
+    }
+
+    return sameOriginBaseUrl.pathname.endsWith('/')
+      ? sameOriginBaseUrl.pathname
+      : `${sameOriginBaseUrl.pathname}/`;
+  }
+
   let parsedApiBaseUrl: URL;
   try {
-    parsedApiBaseUrl = new URL(apiBaseUrl);
+    parsedApiBaseUrl = new URL(configuredApiBaseUrl);
   } catch {
     throw new Error('Runtime apiBaseUrl must be an absolute HTTP or HTTPS URL');
   }
