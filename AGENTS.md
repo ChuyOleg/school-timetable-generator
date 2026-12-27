@@ -17,7 +17,7 @@ GitHub Actions builds both modules and runs the backend tests. Run the relevant 
 
 ## PostgreSQL and Docker
 
-- Use `backend/.env.example` as a template. Supply `SCHOOL_TIMETABLE_DB_HOST`, `SCHOOL_TIMETABLE_DB_PORT`, `SCHOOL_TIMETABLE_DB_USERNAME`, and `SCHOOL_TIMETABLE_DB_PASSWORD` as needed for the environment. Keep real credentials and JWT signing keys out of source, commits, logs, and reports.
+- For Docker Compose, use the root `.env.example` as the template for root `.env`; Compose loads it automatically for interpolation. Root `.env.*` files are ignored except `.env.example`. Use `backend/.env.example` for host-side Maven Flyway settings. Keep real credentials and JWT signing keys out of source, commits, logs, and reports.
 - Compose pins `postgres:15-alpine` and mounts `postgres15_data` at `/var/lib/postgresql/data`. Keep the legacy `postgre_spring_volume` intact. Confirm the Docker context, target database, ports, and volume identity before starting a runtime check.
 - Use a uniquely named container and a fresh volume for isolated runtime tests, and bind test ports to loopback. Spring Boot runs Flyway at startup. Leave Flyway clean disabled, preserve applied migration files, and avoid shared databases for tests. Stop only the resources started for the test and retain existing volumes.
 
